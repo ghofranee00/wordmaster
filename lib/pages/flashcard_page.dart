@@ -186,7 +186,7 @@ class _FlashcardPageState extends State<FlashcardPage> {
               ],
             ),
             const SizedBox(height: 10),
-            ElevatedButton(onPressed: generateAICards, child: const Text("Générer cartes IA")),
+           // ElevatedButton(onPressed: generateAICards, child: const Text("Générer cartes IA")),
           ],
         ),
       ),
