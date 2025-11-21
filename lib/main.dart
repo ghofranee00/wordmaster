@@ -26,7 +26,7 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   await NotificationService.init(); // 🔹 Important
-  await dotenv.load(fileName: ".env");
+ // await dotenv.load(fileName: ".env");
 
   runApp(const MyApp());
 }
