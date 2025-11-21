@@ -1,33 +1,51 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:word_master/pages/logout.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:word_master/pages/notifications_page.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
-  final String ? uid ; // ID de l'utilisateur
-
-  const CustomAppBar({super.key, required this.title, required this.uid});
+  const CustomAppBar({super.key, required this.title});
 
   @override
   Widget build(BuildContext context) {
-    final userId = uid ?? FirebaseAuth.instance.currentUser?.uid ?? '';
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
 
     return AppBar(
       title: Text(title),
       backgroundColor: Colors.green,
       centerTitle: true,
       actions: [
-        // Icône notification
+        // 🔔 Icône Notification
         IconButton(
-          onPressed: () {
-            // Action quand on clique sur la notif
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Pas encore de notifications')),
+          onPressed: () async {
+            // Récupérer les notifications Firestore
+            final snapshot = await FirebaseFirestore.instance
+                .collection('notifications')
+                .where('userId', isEqualTo: uid)
+                .get();
+
+            // Si aucune notification
+            if (snapshot.docs.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Pas de notifications")),
+              );
+              return;
+            }
+
+            // 👉 Sinon ouvrir la page Notifications
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => NotificationsPage(uid: uid),
+              ),
             );
           },
           icon: const Icon(Icons.notifications, color: Colors.white),
         ),
-        // Icône logout
+
+        // 🔐 Icône Logout
         IconButton(
           onPressed: () => AuthUtils.logout(context),
           icon: const Icon(Icons.logout, color: Colors.white),
