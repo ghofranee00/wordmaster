@@ -14,7 +14,7 @@ import 'pages/choose_language_page.dart';
 import 'pages/profile_page.dart';
 import 'pages/quiz_page.dart';
 import 'pages/leaderboard_page.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+//import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // Widgets
 import 'widgets/quizzes_widget.dart';

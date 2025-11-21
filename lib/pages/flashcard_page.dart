@@ -100,7 +100,7 @@ class _FlashcardPageState extends State<FlashcardPage> {
   }
 
   // 🔹 Génération automatique de cartes IA (basée sur erreurs)
-  Future<void> generateAICards() async {
+ /* Future<void> generateAICards() async {
     final wrongSnapshot = await FirebaseFirestore.instance
         .collection('users')
         .doc(uid)
@@ -127,7 +127,7 @@ class _FlashcardPageState extends State<FlashcardPage> {
       const SnackBar(content: Text("Cartes IA générées avec succès !")),
     );
   }
-
+*/
   @override
   Widget build(BuildContext context) {
     if (isLoading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
