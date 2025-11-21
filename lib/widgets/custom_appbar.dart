@@ -1,14 +1,17 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:word_master/pages/logout.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
-  final String uid; // ID de l'utilisateur
+  final String ? uid ; // ID de l'utilisateur
 
   const CustomAppBar({super.key, required this.title, required this.uid});
 
   @override
   Widget build(BuildContext context) {
+    final userId = uid ?? FirebaseAuth.instance.currentUser?.uid ?? '';
+
     return AppBar(
       title: Text(title),
       backgroundColor: Colors.green,
