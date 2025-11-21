@@ -32,7 +32,7 @@ class ChooseLanguagePage extends StatelessWidget {
     });
 
     // Retour vers ProfilePage (ou autre page)
-    Navigator.pushReplacementNamed(context, '/profile');
+    Navigator.pushReplacementNamed(context, '/home');
   }
 
   @override

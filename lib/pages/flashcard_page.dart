@@ -1,10 +1,13 @@
 // lib/pages/flashcard_page.dart
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import '../services/language_api.dart';
 import '../widgets/custom_appbar.dart';
+import '../services/notification_service.dart'; // Android/iOS notifications
+import 'dart:html' as html; // pour notifications Web
 
 class FlashcardPage extends StatefulWidget {
   const FlashcardPage({super.key});
@@ -30,8 +33,12 @@ class _FlashcardPageState extends State<FlashcardPage> {
   Future<void> _init() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) uid = user.uid;
+
     final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
-    if (userDoc.exists && userDoc.data()?['language'] != null) langCode = userDoc.data()!['language'];
+    if (userDoc.exists && userDoc.data()?['language'] != null) {
+      langCode = userDoc.data()!['language'];
+    }
+
     final fetched = await LanguageApi.getWords(langCode);
     setState(() {
       cards = fetched;
@@ -41,10 +48,11 @@ class _FlashcardPageState extends State<FlashcardPage> {
   }
 
   Future<void> _speak(String text) async {
-    await tts.setLanguage("en-US"); // optionally change by langCode mapping
+    await tts.setLanguage("en-US"); // changer selon langCode si besoin
     await tts.speak(text);
   }
 
+  // 🔹 Marquer comme appris
   Future<void> _markLearned() async {
     if (uid.isEmpty) return;
     final card = cards[index];
@@ -54,7 +62,70 @@ class _FlashcardPageState extends State<FlashcardPage> {
       'translation': card['translation'],
       'learnedAt': FieldValue.serverTimestamp()
     });
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Marked as learned")));
+
+    // Retirer de "à réviser" si existait
+    await FirebaseFirestore.instance.collection('users').doc(uid)
+        .collection('to_review').doc(card['word']).delete();
+
+    _showNotification("Appris : ${card['word']}");
+  }
+
+  // 🔹 Marquer comme à réviser
+  Future<void> _markToReview() async {
+    if (uid.isEmpty) return;
+    final card = cards[index];
+    await FirebaseFirestore.instance.collection('users').doc(uid)
+        .collection('to_review').doc(card['word']).set({
+      'word': card['word'],
+      'translation': card['translation'],
+      'addedAt': FieldValue.serverTimestamp()
+    });
+
+    _showNotification("À réviser : ${card['word']}");
+  }
+
+  // 🔹 Notification Android/iOS + Web
+  void _showNotification(String message) {
+    if (kIsWeb) {
+      if (html.Notification.supported) {
+        html.Notification.requestPermission().then((perm) {
+          if (perm == "granted") {
+            html.Notification("WordMaster", body: message);
+          }
+        });
+      }
+    } else {
+      NotificationService.showNotification("WordMaster", message);
+    }
+  }
+
+  // 🔹 Génération automatique de cartes IA (basée sur erreurs)
+  Future<void> generateAICards() async {
+    final wrongSnapshot = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('to_review')
+        .get();
+
+    for (var doc in wrongSnapshot.docs) {
+      final word = doc['word'];
+      final newCard = {
+        'word': '$word variant',
+        'translation': doc['translation'],
+        'example': 'Exemple généré automatiquement pour $word',
+        'image': '',
+      };
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('ai_generated')
+          .doc(newCard['word'])
+          .set(newCard);
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Cartes IA générées avec succès !")),
+    );
   }
 
   @override
@@ -63,6 +134,7 @@ class _FlashcardPageState extends State<FlashcardPage> {
     if (cards.isEmpty) return Scaffold(body: const Center(child: Text("No cards")));
 
     final c = cards[index];
+
     return Scaffold(
       appBar: const CustomAppBar(title: "Revision Cards"),
       body: Padding(
@@ -96,9 +168,7 @@ class _FlashcardPageState extends State<FlashcardPage> {
             ),
             Row(
               children: [
-                Expanded(child: ElevatedButton(onPressed: () {
-                  setState(() => index = (index - 1 + cards.length) % cards.length);
-                }, child: const Text("Prev"))),
+                Expanded(child: ElevatedButton(onPressed: () => setState(() => index = (index - 1 + cards.length) % cards.length), child: const Text("Prev"))),
                 const SizedBox(width: 8),
                 Expanded(child: ElevatedButton(onPressed: () => _speak(c['word'].toString()), child: const Text("Play"))),
                 const SizedBox(width: 8),
@@ -107,9 +177,16 @@ class _FlashcardPageState extends State<FlashcardPage> {
                   setState(() => index = (index + 1) % cards.length);
                 }, child: const Text("Mark Learned"))),
                 const SizedBox(width: 8),
+                Expanded(child: ElevatedButton(onPressed: () async {
+                  await _markToReview();
+                  setState(() => index = (index + 1) % cards.length);
+                }, child: const Text("À réviser"))),
+                const SizedBox(width: 8),
                 Expanded(child: ElevatedButton(onPressed: () => setState(() => index = (index + 1) % cards.length), child: const Text("Next"))),
               ],
-            )
+            ),
+            const SizedBox(height: 10),
+            ElevatedButton(onPressed: generateAICards, child: const Text("Générer cartes IA")),
           ],
         ),
       ),
