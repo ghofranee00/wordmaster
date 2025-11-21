@@ -10,7 +10,7 @@ class NotificationsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       // Utilisation de CustomAppBar
-      appBar: CustomAppBar(title: 'Notifications', uid: uid),
+      appBar: CustomAppBar(title: 'Notifications'),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection('notifications')
